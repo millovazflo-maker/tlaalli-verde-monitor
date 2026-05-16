@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tlālli Verde | Monitor en Tiempo Real</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --verde-oscuro: #1a2e1a;
+  --verde-medio: #2d5a1b;
+  --verde-vivo: #4caf50;
+  --verde-claro: #81c784;
+  --verde-menta: #a5d6a7;
+  --tierra: #5d4037;
+  --tierra-claro: #8d6e63;
+  --amarillo: #f9a825;
+  --azul-agua: #0288d1;
+  --rojo: #c62828;
+  --fondo: #0d1a0d;
+  --fondo2: #111f11;
+  --fondo3: #162316;
+  --texto: #e8f5e9;
+  --texto-sec: #81c784;
+  --borde: rgba(76,175,80,0.15);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── FONDO ANIMADO ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 20%, rgba(76,175,80,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 80% 80%, rgba(45,90,27,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 30% at 50% 50%, rgba(13,26,13,0) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── HEADER ── */
+header {
+  position: relative;
+  z-index: 10;
+  padding: 28px 40px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--borde);
+  background: rgba(13,26,13,0.8);
+  backdrop-filter: blur(12px);
+}
+
+.logo-area {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo-icon {
+  width: 44px;
+  height: 44px;
+  background: linear-gradient(135deg, var(--verde-medio), var(--verde-vivo));
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  box-shadow: 0 0 20px rgba(76,175,80,0.3);
+}
+
+.logo-text h1 {
+  font-family: 'Space Mono', monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--verde-vivo);
+  letter-spacing: -0.5px;
+}
+
+.logo-text p {
+  font-size: 11px;
+  color: var(--texto-sec);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.status-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(76,175,80,0.1);
+  border: 1px solid rgba(76,175,80,0.2);
+  border-radius: 100px;
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--verde-claro);
+  font-family: 'Space Mono', monospace;
+}
+
+.pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--verde-vivo);
+  animation: pulsar 2s ease-in-out infinite;
+  box-shadow: 0 0 6px var(--verde-vivo);
+}
+
+@keyframes pulsar {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+/* ── MAIN ── */
+main {
+  position: relative;
+  z-index: 1;
+  padding: 32px 40px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* ── SECCIÓN TÍTULO ── */
+.seccion-titulo {
+  margin-bottom: 24px;
+}
+
+.seccion-titulo h2 {
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--verde-vivo);
+  opacity: 0.7;
+  margin-bottom: 6px;
+}
+
+.seccion-titulo p {
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--texto);
+}
+
+/* ── GRID PRINCIPAL ── */
+.grid-resumen {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+/* ── TARJETA MÉTRICA ── */
+.card {
+  background: var(--fondo2);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  padding: 22px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(76,175,80,0.3);
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  border-radius: 16px 16px 0 0;
+}
+
+.card.verde::before { background: linear-gradient(90deg, var(--verde-vivo), var(--verde-claro)); }
+.card.azul::before  { background: linear-gradient(90deg, var(--azul-agua), #4fc3f7); }
+.card.tierra::before { background: linear-gradient(90deg, var(--tierra-claro), var(--amarillo)); }
+.card.alerta::before { background: linear-gradient(90deg, var(--rojo), var(--amarillo)); }
+
+.card-icon {
+  font-size: 28px;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.card-label {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--texto-sec);
+  opacity: 0.6;
+  margin-bottom: 6px;
+  font-family: 'Space Mono', monospace;
+}
+
+.card-valor {
+  font-family: 'Space Mono', monospace;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--texto);
+  line-height: 1;
+}
+
+.card-unidad {
+  font-size: 14px;
+  color: var(--texto-sec);
+  margin-left: 4px;
+  opacity: 0.7;
+}
+
+.card-sub {
+  font-size: 11px;
+  color: var(--texto-sec);
+  opacity: 0.5;
+  margin-top: 8px;
+}
+
+/* ── BARRA DE PROGRESO ── */
+.barra-wrap {
+  margin-top: 12px;
+  height: 4px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.barra-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s ease;
+}
+
+/* ── NIVELES DE HUMEDAD ── */
+.grid-niveles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.nivel-card {
+  background: var(--fondo2);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  padding: 24px;
+  overflow: hidden;
+}
+
+.nivel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.nivel-titulo {
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--verde-vivo);
+}
+
+.nivel-cultivo {
+  font-size: 11px;
+  background: rgba(76,175,80,0.1);
+  border: 1px solid rgba(76,175,80,0.2);
+  border-radius: 100px;
+  padding: 3px 10px;
+  color: var(--verde-claro);
+}
+
+.plantas-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.planta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.planta-label {
+  font-size: 11px;
+  font-family: 'Space Mono', monospace;
+  color: var(--texto-sec);
+  opacity: 0.6;
+  width: 28px;
+  flex-shrink: 0;
+}
+
+.planta-barra-wrap {
+  flex: 1;
+  height: 8px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.planta-barra {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1.2s ease, background 0.5s;
+}
+
+.planta-val {
+  font-size: 11px;
+  font-family: 'Space Mono', monospace;
+  width: 34px;
+  text-align: right;
+  color: var(--texto);
+}
+
+.estado-riego {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'Space Mono', monospace;
+  width: 42px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.riego-on  { background: rgba(2,136,209,0.2); color: #4fc3f7; border: 1px solid rgba(2,136,209,0.3); }
+.riego-off { background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.05); }
+
+/* ── ESTADO DE ACTUADORES ── */
+.grid-actuadores {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.actuador-card {
+  background: var(--fondo2);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition: all 0.3s;
+}
+
+.actuador-card.activo {
+  border-color: rgba(76,175,80,0.4);
+  background: rgba(76,175,80,0.06);
+  box-shadow: 0 0 20px rgba(76,175,80,0.1);
+}
+
+.actuador-icono {
+  font-size: 30px;
+  filter: grayscale(1) opacity(0.4);
+  transition: filter 0.3s;
+}
+
+.actuador-card.activo .actuador-icono {
+  filter: none;
+}
+
+.actuador-nombre {
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--texto-sec);
+  opacity: 0.6;
+  font-family: 'Space Mono', monospace;
+  text-align: center;
+}
+
+.actuador-estado {
+  font-size: 10px;
+  font-family: 'Space Mono', monospace;
+  padding: 3px 10px;
+  border-radius: 100px;
+}
+
+.est-on  { background: rgba(76,175,80,0.2); color: var(--verde-vivo); border: 1px solid rgba(76,175,80,0.3); }
+.est-off { background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.06); }
+
+/* ── NOTA SIMULACIÓN ── */
+.nota-sim {
+  background: rgba(249,168,37,0.08);
+  border: 1px solid rgba(249,168,37,0.2);
+  border-radius: 12px;
+  padding: 14px 20px;
+  font-size: 12px;
+  color: var(--amarillo);
+  opacity: 0.8;
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Space Mono', monospace;
+}
+
+/* ── TIMESTAMP ── */
+.timestamp {
+  text-align: center;
+  font-size: 11px;
+  color: var(--texto-sec);
+  opacity: 0.3;
+  font-family: 'Space Mono', monospace;
+  padding: 20px 0 40px;
+}
+
+/* ── FOOTER ── */
+footer {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 20px 40px 30px;
+  border-top: 1px solid var(--borde);
+  font-size: 11px;
+  color: var(--texto-sec);
+  opacity: 0.4;
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 1px;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  main { padding: 20px; }
+  header { padding: 18px 20px; }
+  .grid-resumen { grid-template-columns: repeat(2, 1fr); }
+  .grid-niveles { grid-template-columns: 1fr; }
+  .grid-actuadores { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 500px) {
+  .grid-resumen { grid-template-columns: 1fr 1fr; }
+  .card-valor { font-size: 24px; }
+}
+
+/* ── ANIMACIÓN ENTRADA ── */
+.fade-in {
+  opacity: 0;
+  transform: translateY(12px);
+  animation: fadeIn 0.6s ease forwards;
+}
+
+@keyframes fadeIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in:nth-child(1) { animation-delay: 0.05s; }
+.fade-in:nth-child(2) { animation-delay: 0.10s; }
+.fade-in:nth-child(3) { animation-delay: 0.15s; }
+.fade-in:nth-child(4) { animation-delay: 0.20s; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-area">
+    <div class="logo-icon">🌱</div>
+    <div class="logo-text">
+      <h1>Tlālli Verde</h1>
+      <p>Monitor en tiempo real</p>
+    </div>
+  </div>
+  <div class="status-badge">
+    <div class="pulse"></div>
+    <span id="modo-badge">SIMULACIÓN ACTIVA</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- NOTA SIMULACIÓN -->
+  <div class="nota-sim">
+    ⚠ &nbsp;Datos simulados — cuando la ESP32 esté conectada a Firebase, esta sección mostrará valores reales automáticamente.
+  </div>
+
+  <!-- RESUMEN AMBIENTAL -->
+  <div class="seccion-titulo">
+    <h2>// ambiente</h2>
+    <p>Condiciones generales del invernadero</p>
+  </div>
+
+  <div class="grid-resumen">
+    <div class="card verde fade-in">
+      <span class="card-icon">🌡️</span>
+      <div class="card-label">Temperatura</div>
+      <div class="card-valor"><span id="val-temp">--</span><span class="card-unidad">°C</span></div>
+      <div class="card-sub">Umbral máx: 30°C</div>
+      <div class="barra-wrap"><div class="barra-fill" id="bar-temp" style="background: linear-gradient(90deg,#4caf50,#f9a825); width:0%"></div></div>
+    </div>
+
+    <div class="card azul fade-in">
+      <span class="card-icon">💧</span>
+      <div class="card-label">Humedad Ambiental</div>
+      <div class="card-valor"><span id="val-hum-amb">--</span><span class="card-unidad">%</span></div>
+      <div class="card-sub">Humedad relativa del aire</div>
+      <div class="barra-wrap"><div class="barra-fill" id="bar-hum" style="background: linear-gradient(90deg,#0288d1,#4fc3f7); width:0%"></div></div>
+    </div>
+
+    <div class="card tierra fade-in">
+      <span class="card-icon">🌬️</span>
+      <div class="card-label">Calidad del Aire</div>
+      <div class="card-valor"><span id="val-aire">--</span><span class="card-unidad">ppm</span></div>
+      <div class="card-sub" id="label-aire">MQ-135</div>
+      <div class="barra-wrap"><div class="barra-fill" id="bar-aire" style="background: linear-gradient(90deg,#4caf50,#c62828); width:0%"></div></div>
+    </div>
+
+    <div class="card azul fade-in">
+      <span class="card-icon">🪣</span>
+      <div class="card-label">Nivel Tanque</div>
+      <div class="card-valor"><span id="val-tanque">--</span><span class="card-unidad">%</span></div>
+      <div class="card-sub" id="label-tanque">100 litros</div>
+      <div class="barra-wrap"><div class="barra-fill" id="bar-tanque" style="background: linear-gradient(90deg,#c62828,#0288d1); width:0%"></div></div>
+    </div>
+
+    <div class="card verde fade-in">
+      <span class="card-icon">☀️</span>
+      <div class="card-label">Luminosidad</div>
+      <div class="card-valor"><span id="val-luz">--</span><span class="card-unidad">lx</span></div>
+      <div class="card-sub">Sensor LDR</div>
+      <div class="barra-wrap"><div class="barra-fill" id="bar-luz" style="background: linear-gradient(90deg,#f9a825,#fff176); width:0%"></div></div>
+    </div>
+
+    <div class="card tierra fade-in">
+      <span class="card-icon">🧪</span>
+      <div class="card-label">pH del Agua</div>
+      <div class="card-valor"><span id="val-ph">--</span></div>
+      <div class="card-sub">Rango óptimo: 6.0–7.0</div>
+      <div class="barra-wrap"><div class="barra-fill" id="bar-ph" style="background: linear-gradient(90deg,#c62828,#4caf50,#c62828); width:0%"></div></div>
+    </div>
+
+    <div class="card verde fade-in">
+      <span class="card-icon">🌿</span>
+      <div class="card-label">Humedad Suelo Prom.</div>
+      <div class="card-valor"><span id="val-hum-prom">--</span><span class="card-unidad">%</span></div>
+      <div class="card-sub">Umbral riego: 30%</div>
+      <div class="barra-wrap"><div class="barra-fill" id="bar-hum-prom" style="background: linear-gradient(90deg,#c62828,#4caf50); width:0%"></div></div>
+    </div>
+
+    <div class="card alerta fade-in">
+      <span class="card-icon">⏱️</span>
+      <div class="card-label">Última Actualización</div>
+      <div class="card-valor" style="font-size:16px; margin-top:6px;" id="val-tiempo">--</div>
+      <div class="card-sub">Intervalo: 2 segundos</div>
+    </div>
+  </div>
+
+  <!-- HUMEDAD POR NIVEL -->
+  <div class="seccion-titulo">
+    <h2>// humedad del suelo</h2>
+    <p>Estado por nivel y planta — umbral de riego: 30%</p>
+  </div>
+
+  <div class="grid-niveles" id="grid-niveles">
+    <!-- generado por JS -->
+  </div>
+
+  <!-- ACTUADORES -->
+  <div class="seccion-titulo">
+    <h2>// actuadores</h2>
+    <p>Estado actual del sistema de control</p>
+  </div>
+
+  <div class="grid-actuadores" id="grid-actuadores">
+    <!-- generado por JS -->
+  </div>
+
+  <div class="timestamp" id="timestamp">© 2026 Tlālli Verde — Área de Mecatrónica</div>
+
+</main>
+
+<footer>TLĀLLI VERDE &nbsp;·&nbsp; PROYECTO ESCOLAR &nbsp;·&nbsp; ÁREA DE MECATRÓNICA &nbsp;·&nbsp; 2026</footer>
+
+<script>
+// ============================================================
+//  CONFIGURACIÓN
+//  Cuando tengas Firebase, cambia MODO a 'firebase' y
+//  rellena FIREBASE_URL con tu URL real
+// ============================================================
+const MODO = 'simulacion'; // 'simulacion' | 'firebase'
+const FIREBASE_URL = 'https://TU-PROYECTO.firebaseio.com/invernadero.json';
+
+const CULTIVOS = ['Lechuga', 'Tomate Cherry', 'Albahaca'];
+const UMBRAL_HUMEDAD = 30;
+
+// ── Estado del sistema ──
+let datos = {
+  temperatura: 24,
+  humedad_ambiente: 65,
+  calidad_aire: 420,
+  nivel_tanque: 78,
+  luz: 2100,
+  ph: 6.5,
+  plantas: Array(15).fill(55),
+  bomba: false,
+  ventilacion: false,
+  leds: false
+};
+
+// ── Construir tarjetas de niveles ──
+function construirNiveles() {
+  const grid = document.getElementById('grid-niveles');
+  grid.innerHTML = '';
+  for (let niv = 0; niv < 3; niv++) {
+    const card = document.createElement('div');
+    card.className = 'nivel-card fade-in';
+    card.innerHTML = `
+      <div class="nivel-header">
+        <span class="nivel-titulo">NIVEL ${niv + 1}</span>
+        <span class="nivel-cultivo">🌱 ${CULTIVOS[niv]}</span>
+      </div>
+      <div class="plantas-grid" id="nivel-${niv}"></div>
+    `;
+    grid.appendChild(card);
+  }
+}
+
+// ── Construir tarjetas de actuadores ──
+function construirActuadores() {
+  const grid = document.getElementById('grid-actuadores');
+  const actuadores = [
+    { id: 'bomba',      icono: '💧', nombre: 'Bomba' },
+    { id: 'ventilacion', icono: '🌀', nombre: 'Ventiladores' },
+    { id: 'leds',       icono: '💡', nombre: 'LEDs Cultivo' },
+    { id: 'riego_zonas', icono: '🚿', nombre: 'Zonas Riego' },
+  ];
+  grid.innerHTML = actuadores.map(a => `
+    <div class="actuador-card" id="act-${a.id}">
+      <div class="actuador-icono">${a.icono}</div>
+      <div class="actuador-nombre">${a.nombre}</div>
+      <div class="actuador-estado est-off" id="est-${a.id}">OFF</div>
+    </div>
+  `).join('');
+}
+
+// ── Actualizar UI ──
+function actualizarUI() {
+  // Métricas generales
+  setText('val-temp', datos.temperatura.toFixed(1));
+  setText('val-hum-amb', datos.humedad_ambiente.toFixed(0));
+  setText('val-aire', datos.calidad_aire.toFixed(0));
+  setText('val-tanque', datos.nivel_tanque.toFixed(0));
+  setText('val-luz', datos.luz.toFixed(0));
+  setText('val-ph', datos.ph.toFixed(1));
+
+  // Promedio humedad suelo
+  const prom = datos.plantas.reduce((a, b) => a + b, 0) / 15;
+  setText('val-hum-prom', prom.toFixed(0));
+
+  // Tiempo
+  const ahora = new Date();
+  setText('val-tiempo', ahora.toLocaleTimeString('es-MX'));
+
+  // Barras
+  setBar('bar-temp', (datos.temperatura / 40) * 100);
+  setBar('bar-hum', datos.humedad_ambiente);
+  setBar('bar-aire', Math.min((datos.calidad_aire / 1000) * 100, 100));
+  setBar('bar-tanque', datos.nivel_tanque);
+  setBar('bar-luz', Math.min((datos.luz / 4000) * 100, 100));
+  setBar('bar-ph', ((datos.ph - 4) / 6) * 100);
+  setBar('bar-hum-prom', prom);
+
+  // Label calidad aire
+  const calidad = datos.calidad_aire < 400 ? 'Excelente' : datos.calidad_aire < 700 ? 'Buena' : 'Regular';
+  setText('label-aire', calidad);
+
+  // Label tanque
+  const tanq = datos.nivel_tanque < 20 ? '⚠ Nivel crítico' : datos.nivel_tanque < 50 ? 'Nivel medio' : 'Nivel óptimo';
+  setText('label-tanque', tanq);
+
+  // Plantas por nivel
+  for (let niv = 0; niv < 3; niv++) {
+    const cont = document.getElementById(`nivel-${niv}`);
+    if (!cont) continue;
+    cont.innerHTML = '';
+    for (let p = 0; p < 5; p++) {
+      const idx = niv * 5 + p;
+      const val = datos.plantas[idx];
+      const necesitaRiego = val < UMBRAL_HUMEDAD;
+      const color = necesitaRiego ? '#ef5350' : val < 50 ? '#f9a825' : '#4caf50';
+      const row = document.createElement('div');
+      row.className = 'planta-row';
+      row.innerHTML = `
+        <span class="planta-label">P${p + 1}</span>
+        <div class="planta-barra-wrap">
+          <div class="planta-barra" style="width:${val}%; background:${color}"></div>
+        </div>
+        <span class="planta-val">${val.toFixed(0)}%</span>
+        <span class="estado-riego ${necesitaRiego ? 'riego-on' : 'riego-off'}">${necesitaRiego ? 'RIEGO' : 'OK'}</span>
+      `;
+      cont.appendChild(row);
+    }
+  }
+
+  // Calcular si alguna zona riega
+  const algunaRiega = datos.plantas.some(v => v < UMBRAL_HUMEDAD) && datos.nivel_tanque >= 15;
+
+  // Actuadores
+  actualizarActuador('bomba', algunaRiega);
+  actualizarActuador('ventilacion', datos.ventilacion);
+  actualizarActuador('leds', datos.leds);
+  actualizarActuador('riego_zonas', algunaRiega);
+}
+
+function actualizarActuador(id, activo) {
+  const card = document.getElementById(`act-${id}`);
+  const est  = document.getElementById(`est-${id}`);
+  if (!card || !est) return;
+  card.className = 'actuador-card' + (activo ? ' activo' : '');
+  est.className  = 'actuador-estado ' + (activo ? 'est-on' : 'est-off');
+  est.textContent = activo ? 'ON' : 'OFF';
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function setBar(id, pct) {
+  const el = document.getElementById(id);
+  if (el) el.style.width = Math.min(Math.max(pct, 0), 100) + '%';
+}
+
+// ── SIMULACIÓN ──
+function simular() {
+  // Temperatura fluctúa entre 20-32°C
+  datos.temperatura = clamp(datos.temperatura + rand(-0.3, 0.3), 18, 34);
+
+  // Humedad ambiental
+  datos.humedad_ambiente = clamp(datos.humedad_ambiente + rand(-0.5, 0.5), 40, 90);
+
+  // Calidad del aire
+  datos.calidad_aire = clamp(datos.calidad_aire + rand(-10, 12), 300, 900);
+
+  // Tanque baja lentamente cuando hay riego
+  const riegando = datos.plantas.some(v => v < UMBRAL_HUMEDAD);
+  datos.nivel_tanque = clamp(datos.nivel_tanque + (riegando ? -0.05 : 0), 10, 100);
+
+  // Luz fluctúa
+  datos.luz = clamp(datos.luz + rand(-50, 50), 200, 3800);
+
+  // pH
+  datos.ph = clamp(datos.ph + rand(-0.02, 0.02), 5.5, 7.5);
+
+  // Humedad suelo: sube si hay riego, baja lentamente siempre
+  for (let i = 0; i < 15; i++) {
+    const necesita = datos.plantas[i] < UMBRAL_HUMEDAD;
+    const delta = necesita && datos.nivel_tanque > 15 ? rand(0.2, 0.8) : rand(-0.15, 0);
+    datos.plantas[i] = clamp(datos.plantas[i] + delta, 5, 98);
+  }
+
+  // Ventiladores: on si temp > 30
+  datos.ventilacion = datos.temperatura > 30;
+
+  // LEDs: on si luz baja
+  datos.leds = datos.luz < 1500;
+}
+
+// ── FIREBASE (para cuando tengas los componentes) ──
+async function leerFirebase() {
+  try {
+    const res = await fetch(FIREBASE_URL);
+    const json = await res.json();
+    if (!json) return;
+    datos.temperatura      = json.temperatura      ?? datos.temperatura;
+    datos.humedad_ambiente = json.humedad_ambiente ?? datos.humedad_ambiente;
+    datos.calidad_aire     = json.calidad_aire     ?? datos.calidad_aire;
+    datos.nivel_tanque     = json.nivel_tanque     ?? datos.nivel_tanque;
+    datos.luz              = json.luz              ?? datos.luz;
+    datos.ph               = json.ph               ?? datos.ph;
+    datos.ventilacion      = json.ventilacion      ?? false;
+    datos.leds             = json.leds             ?? false;
+    if (json.plantas) {
+      for (let i = 1; i <= 15; i++) {
+        datos.plantas[i-1] = json.plantas[`p${i}`] ?? datos.plantas[i-1];
+      }
+    }
+    document.getElementById('modo-badge').textContent = 'EN VIVO';
+  } catch (e) {
+    console.warn('Firebase no disponible, usando simulación');
+  }
+}
+
+// ── Utilidades ──
+function rand(min, max) { return Math.random() * (max - min) + min; }
+function clamp(v, min, max) { return Math.min(Math.max(v, min), max); }
+
+// ── ARRANQUE ──
+construirNiveles();
+construirActuadores();
+actualizarUI();
+
+// Loop principal
+setInterval(() => {
+  if (MODO === 'firebase') {
+    leerFirebase().then(actualizarUI);
+  } else {
+    simular();
+    actualizarUI();
+  }
+}, 2000);
+</script>
+</body>
+</html>
